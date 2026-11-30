@@ -147,3 +147,6 @@ Full operational guides and architectural specs are located in the [`/docs/`](./
 - [API Reference](./docs/API.md)
 - [Recent Changes](./docs/CHANGELOG.md)
 - [Known Limitations](./docs/KNOWN_ISSUES.md)
+- [NMWA Blood Donation Portal — deployment, backup & recovery](./docs/WELFARE_DEPLOYMENT.md)
+- [NMWA Welfare Dashboard — admin guide](./docs/WELFARE_ADMIN_GUIDE.md)
+- [NMWA Blood Donation Portal — test results](./docs/WELFARE_TEST_RESULTS.md)

@@ -971,7 +971,7 @@ function reportData(from: string, to: string) {
         (SELECT COUNT(*) FROM welfare_camp_registrations r WHERE r.camp_id = c.id AND r.attended = 1) AS attended,
         (SELECT COUNT(*) FROM welfare_donations x WHERE x.camp_id = c.id AND x.outcome = 'completed') AS donations,
         (SELECT COUNT(*) FROM welfare_donors d WHERE d.source_camp_id = c.id) AS new_donors
-      FROM welfare_camps c WHERE date(c.starts_at) BETWEEN ? AND ? ORDER BY c.starts_at DESC`).all(...rng),
+      FROM welfare_camps c WHERE date(c.starts_at) >= ? AND c.status <> 'draft' ORDER BY c.starts_at DESC`).all(from),
     totals: db.prepare(`
       SELECT (SELECT COUNT(*) FROM welfare_requests WHERE date(created_at) BETWEEN ? AND ?) AS requests,
              (SELECT COUNT(*) FROM welfare_requests WHERE status='fulfilled' AND date(created_at) BETWEEN ? AND ?) AS fulfilled,

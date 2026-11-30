@@ -21,6 +21,54 @@
     {
       "source": "/admin/(.*)",
       "destination": "/admin/index.html"
+    },
+    {
+      "source": "/blood",
+      "destination": "/blood/index.html"
+    },
+    {
+      "source": "/blood/(.*)",
+      "destination": "/blood/index.html"
+    },
+    {
+      "source": "/welfare",
+      "destination": "/welfare/index.html"
+    },
+    {
+      "source": "/welfare/(.*)",
+      "destination": "/welfare/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/welfare/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/blood/(.*)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
     }
   ]
 }
