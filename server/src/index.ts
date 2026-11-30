@@ -38,6 +38,8 @@ import { activityRouter } from './routes/activityRoutes.js';
 import { classificationRouter } from './routes/classificationRoutes.js';
 import { scheduleBDRouter } from './routes/scheduleBDRoutes.js';
 import { securityHeaders } from './middleware/security.js';
+import { welfarePublicRouter, welfareAdminRouter, runWelfareReminders, runRetention } from './welfare/index.js';
+import { db } from './db/index.js';
 import { initLocalPrinterWs } from './services/localPrinterWs.js';
 import { startLocalLaptopRelayAgent } from './services/cloudPrinterRelay.js';
 
@@ -71,7 +73,7 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'x-requested-with']
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 
 // Request logger
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -148,6 +150,9 @@ app.use('/api/billing-persons', billingPersonRouter);
 app.use('/api/activity', activityRouter);
 app.use('/api/classifications', classificationRouter);
 app.use('/api/schedule-bd', scheduleBDRouter);
+// Naveed Medical Welfare Association - Blood Donation Portal (public) and welfare dashboard (staff)
+app.use('/api/welfare/public', welfarePublicRouter);
+app.use('/api/welfare', welfareAdminRouter);
 
 // Local-fallback mode only: on the cloud deployment, Vercel serves the client and proxies /api/*
 // to this server (see client/vercel.json), so this server never serves HTML there. On the
@@ -165,6 +170,12 @@ if (process.env.SERVE_LOCAL_CLIENT === 'true' || (!process.env.FLY_APP_NAME && p
     });
     app.get(/^\/admin(\/.*)?$/, (_req: Request, res: Response) => {
       res.sendFile(path.join(clientDistPath, 'admin', 'index.html'));
+    });
+    app.get(/^\/blood(\/.*)?$/, (_req: Request, res: Response) => {
+      res.sendFile(path.join(clientDistPath, 'blood', 'index.html'));
+    });
+    app.get(/^\/welfare(\/.*)?$/, (_req: Request, res: Response) => {
+      res.sendFile(path.join(clientDistPath, 'welfare', 'index.html'));
     });
     app.get(/^\/(?!api\/).*/, (_req: Request, res: Response) => {
       res.sendFile(path.join(clientDistPath, 'index.html'));
@@ -199,6 +210,14 @@ if (process.env.NODE_ENV !== 'test') {
     initLocalPrinterWs(5001);
     startLocalLaptopRelayAgent();
   });
+
+  // Welfare: pending-request / upcoming-camp reminders every 15 min; retention job daily.
+  setInterval(() => {
+    try { runWelfareReminders(db); } catch (e) { console.error('[welfare] reminders failed', e); }
+  }, 15 * 60 * 1000).unref();
+  setInterval(() => {
+    try { const r = runRetention(false); if (r.requests) console.log(`[welfare] retention anonymised ${r.requests} request(s)`); } catch (e) { console.error('[welfare] retention failed', e); }
+  }, 24 * 60 * 60 * 1000).unref();
 
   if (process.env.ENABLE_LOCAL_FALLBACK_SYNC === 'true') {
     import('./services/localFallbackSyncService.js').then(({ startLocalFallbackSync }) => {
