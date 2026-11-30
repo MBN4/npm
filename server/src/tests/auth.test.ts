@@ -86,9 +86,21 @@ describe('Phase 1 - Foundation & Auth Test Suite', () => {
       .send({ usernameOrEmail: 'admin' });
 
     expect(res.status).toBe(200);
-    expect(res.body.targetEmail).toBe('bn73147@gmail.com');
-    expect(res.body).toHaveProperty('otpPreview');
+    expect(JSON.stringify(res.body)).not.toContain('bn73147@gmail.com'); // admin e-mail is not disclosed
+    expect(res.body).toHaveProperty('otpPreview'); // shown outside production only
     expect(res.body.otpPreview).toMatch(/^\d{6}$/);
+  });
+
+  it('POST /api/auth/forgot-password never returns the code in production', async () => {
+    const prev = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const res = await request(app).post('/api/auth/forgot-password').send({ usernameOrEmail: 'admin' });
+      expect(res.status).toBe(200);
+      expect(res.body).not.toHaveProperty('otpPreview');
+    } finally {
+      process.env.NODE_ENV = prev;
+    }
   });
 
   it('POST /api/auth/verify-reset-password resets password using valid OTP', async () => {

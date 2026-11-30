@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { upsertSyncRows } from '../services/syncRowHelpers.js';
 import { safeJsonParse } from '../utils/json.js';
 import { seedScheduleBDClassifications } from './seedScheduleBD.js';
+import { initWelfareSchema } from '../welfare/schema.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,6 +29,9 @@ export function initDatabase() {
     const schemaSql = fs.readFileSync(schemaPath, 'utf8');
     db.exec(schemaSql);
   }
+
+  // Naveed Medical Welfare Association blood donation module (idempotent; see server/src/welfare/schema.ts)
+  initWelfareSchema(db);
 
   // Auto-migrate drug_clinical_info table columns if existing SQLite DB file is from an older schema version
   const tableInfo = db.pragma('table_info(drug_clinical_info)') as Array<{ name: string }>;

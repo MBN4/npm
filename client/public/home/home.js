@@ -22,7 +22,7 @@
       '<div class="cards">'+
         card('💊','Pharmacy','Browse OTC and prescription medicines, explore medicine information and check out as a guest.','/pharmacy/','Explore Pharmacy')+
         card('🩺','Clinic','Doctor profiles, clinic timings and appointment booking are on the way.','#clinic','Explore Clinic')+
-        card('🩸','Blood Donor Portal','Naveed Medical Welfare will connect blood requests with registered donors.','#blood','Open Blood Portal','blood')+
+        card('🩸','Blood Donor Portal','Request blood, register as a donor, find blood camps and track a request with Naveed Medical Welfare.','/blood/','Open Blood Portal','blood')+
         card('📚','Study Pharmacology','Abdul’s Pharma lessons, illustrated story and quizzes for health sciences students.','#study','Start Studying')+
       '</div>'+
       '<div class="strip"><div><b>Since 1994</b>Serving Islampura, Lahore</div><div><b>Pharmacy</b>OTC, prescription and multivitamins</div><div><b>Welfare</b>Blood donor coordination</div></div>',
@@ -32,15 +32,9 @@
       ['Doctor profiles','Clinic timings','Appointment booking','Consultation fees'],
       btn('/pharmacy/','Visit the pharmacy meanwhile')),
 
-    blood:()=>back+
-      '<div class="kicker page-kicker">Naveed Medical Welfare</div><h1 tabindex="-1">Blood Donor Portal</h1>'+
-      '<p class="lead">Donor coordination for patients in need. The welfare team reviews every request and contacts opted-in donors manually.</p>'+
-      '<p class="banner">The Blood Donor Portal is being set up. Requests and donor registration will open here soon.</p>'+
-      '<div class="cards">'+
-        card('🆘','Request blood','Enter the required blood group, hospital or blood bank and a callback number for the welfare team.')+
-        card('🙋','Become a donor','Register as a donor and choose whether the welfare team may contact you when your blood group is needed.')+
-        card('🏕️','Blood camps','Upcoming donation camps and camp registration from the welfare team.')+
-      '</div>',
+    // The Blood Donor Portal is a live app at /blood/ (Naveed Medical Welfare Association).
+    // Old "#blood" links keep working: render() redirects them there.
+    blood:()=>'',
 
     study:()=>back+
       '<div class="kicker page-kicker">Abdul’s Pharma</div><h1 tabindex="-1">Study Pharmacology</h1>'+
@@ -54,6 +48,7 @@
 
   function render(){
     let route=location.hash.slice(1)||'home';
+    if(route==='blood'){location.replace('/blood/');return;}
     if(!pages[route])route='home';
     app.innerHTML=pages[route]();
     document.querySelectorAll('nav [data-route]').forEach(a=>{

@@ -12,7 +12,10 @@ export default defineConfig({
       input: {
         website: resolve(__dirname, 'index.html'),
         pharmacy: resolve(__dirname, 'pharmacy/index.html'),
-        admin: resolve(__dirname, 'admin/index.html')
+        admin: resolve(__dirname, 'admin/index.html'),
+        // Naveed Medical Welfare Association: public Blood Donor Portal and restricted welfare dashboard
+        blood: resolve(__dirname, 'blood/index.html'),
+        welfare: resolve(__dirname, 'welfare/index.html')
       }
     }
   },
