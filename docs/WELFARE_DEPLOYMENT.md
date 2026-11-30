@@ -109,6 +109,7 @@ Also make sure `JWT_SECRET` is set to a long random value in production (staff l
   folder, served only via authenticated route with `no-store` and a sandbox CSP.
 * Retention: requester details auto-anonymised N months after closure (default 24); donor
   right-to-erasure from the donor record. All actions recorded in `audit_logs`.
-* Known pre-existing issue outside this module: `POST /api/auth/forgot-password` returns the OTP
-  in its response (`otpPreview`). Since welfare staff use the same login, remove that field
-  before go-live.
+* Staff password reset (`POST /api/auth/forgot-password`, shared by pharmacy and welfare logins):
+  in production the 6-digit code is no longer shown on screen. It is e-mailed to the administrator
+  address when `RESEND_API_KEY` is set, and is always written to the server log
+  (`fly logs -a nmp-api`). Five wrong codes cancel it.

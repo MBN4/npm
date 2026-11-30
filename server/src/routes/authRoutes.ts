@@ -5,15 +5,40 @@ import { db } from '../db/index.js';
 import { authenticateToken, AuthenticatedRequest, JWT_SECRET } from '../middleware/auth.js';
 import { logAudit } from '../services/auditService.js';
 import { authRateLimiter } from '../middleware/security.js';
+import crypto from 'crypto';
 
 export const authRouter = Router();
 
 // Password Reset OTP Store: strictly bound to authorized administrator email
-const otpStore = new Map<string, { otp: string; expiresAt: number; userId: number }>();
+const otpStore = new Map<string, { otp: string; expiresAt: number; userId: number; attempts: number }>();
+const MAX_OTP_ATTEMPTS = 5;
+// The OTP is only ever returned in the HTTP response outside production. In production it is
+// e-mailed (when RESEND_API_KEY is configured) and always written to the server log
+// (`fly logs -a nmp-api`), so anyone visiting the login page cannot reset the admin password.
+const exposeOtpInResponse = () => process.env.NODE_ENV !== 'production';
+
+async function emailOtp(otp: string): Promise<boolean> {
+  if (!process.env.RESEND_API_KEY) return false;
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env.WELFARE_EMAIL_FROM || 'Naveed Medical <welfare@annnmp.com>',
+        to: [AUTHORIZED_RESET_EMAIL],
+        subject: 'Your Naveed Medical password reset code',
+        text: `Your password reset code is ${otp}. It expires in 10 minutes. If you did not request it, ignore this e-mail.`
+      })
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
 export const AUTHORIZED_RESET_EMAIL = 'bn73147@gmail.com';
 
 // 1. Request Password Reset OTP
-authRouter.post('/forgot-password', authRateLimiter, (req, res: Response) => {
+authRouter.post('/forgot-password', authRateLimiter, async (req, res: Response) => {
   const { usernameOrEmail } = req.body;
 
   // Locate admin user in database
@@ -29,11 +54,11 @@ authRouter.post('/forgot-password', authRateLimiter, (req, res: Response) => {
   const userId = user ? user.id : 1;
 
   // Generate 6-digit OTP
-  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const otp = crypto.randomInt(100000, 1000000).toString();
   const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes expiry
 
   // Store OTP strictly associated with AUTHORIZED_RESET_EMAIL
-  otpStore.set(AUTHORIZED_RESET_EMAIL, { otp, expiresAt, userId });
+  otpStore.set(AUTHORIZED_RESET_EMAIL, { otp, expiresAt, userId, attempts: 0 });
 
   console.log('====================================================');
   console.log('[SECURITY OTP DISPATCH]');
@@ -51,10 +76,12 @@ authRouter.post('/forgot-password', authRateLimiter, (req, res: Response) => {
     ipAddress: req.ip
   });
 
+  const emailed = await emailOtp(otp);
   res.json({
-    message: `Security OTP has been dispatched to ${AUTHORIZED_RESET_EMAIL}. Enter the 6-digit code to reset your password.`,
-    targetEmail: AUTHORIZED_RESET_EMAIL,
-    otpPreview: otp // Preview provided for immediate verification
+    message: emailed
+      ? 'A 6-digit security code has been e-mailed to the administrator address. Enter it to reset your password.'
+      : 'A 6-digit security code has been generated. Ask the system owner for the code from the server log, then enter it here.',
+    ...(exposeOtpInResponse() ? { otpPreview: otp } : {})
   });
 });
 
@@ -85,6 +112,12 @@ authRouter.post('/verify-reset-password', authRateLimiter, (req, res: Response) 
   }
 
   if (record.otp.trim() !== String(otp).trim()) {
+    record.attempts++;
+    if (record.attempts >= MAX_OTP_ATTEMPTS) {
+      otpStore.delete(AUTHORIZED_RESET_EMAIL);
+      res.status(400).json({ error: 'Too many incorrect codes. Please request a new code.' });
+      return;
+    }
     res.status(400).json({ error: 'Invalid verification OTP. Please check the code sent to your email.' });
     return;
   }
