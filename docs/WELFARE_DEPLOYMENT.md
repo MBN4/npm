@@ -57,7 +57,10 @@ this adds DNS records at Hostinger — only do it if you want e-mail alerts):
 fly secrets set RESEND_API_KEY=re_xxx WELFARE_EMAIL_FROM="NMWA Blood Portal <welfare@annnmp.com>" -a nmp-api
 ```
 
-Optional WhatsApp/SMS: set `WELFARE_WEBHOOK_URL` (+ `WELFARE_WEBHOOK_SECRET`) to an authorised
+WhatsApp hand-off (no API key needed): after a public request or donor registration, the visitor's
+WhatsApp opens with the details typed to the number in dashboard *Settings* (default +92 303 4099880).
+
+Optional automated WhatsApp/SMS: set `WELFARE_WEBHOOK_URL` (+ `WELFARE_WEBHOOK_SECRET`) to an authorised
 gateway endpoint. It receives `{event, title, body, severity, link}` — no phone numbers or names.
 
 **Important:** `WELFARE_DATA_KEY` encrypts CNICs and protects tracking/access codes. Set it

@@ -69,6 +69,7 @@ welfarePublicRouter.get('/meta', (_req, res) => {
     bloodGroups: BLOOD_GROUPS,
     urgency: ['routine', 'urgent', 'emergency'],
     helpline: getSetting(db, 'emergency_helpline') || null,
+    whatsappNumber: getSetting(db, 'whatsapp_number') || null,
     donationIntervalDays: Number(getSetting(db, 'donation_interval_days', '90')) || 90
   });
 });

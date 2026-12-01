@@ -8,7 +8,7 @@ import { authenticateToken, AuthenticatedRequest } from '../middleware/auth.js';
 import { logAudit } from '../services/auditService.js';
 import { clientIp, decryptField, generateAccessCode, hashAccessCode, keyedHash, encryptField, rateLimit } from './security.js';
 import {
-  Reader, ValidationError, REQUEST_STATUSES, RequestStatus, STATUS_LABELS, MATCH_STATUSES, BLOOD_GROUPS, maskPhone, CLOSED_STATUSES, ageFromDob
+  Reader, ValidationError, normalizePhone, REQUEST_STATUSES, RequestStatus, STATUS_LABELS, MATCH_STATUSES, BLOOD_GROUPS, maskPhone, CLOSED_STATUSES, ageFromDob
 } from './validation.js';
 import {
   readDonorInput, createDonor, findDuplicateDonors, readRequestInput, createRequest, changeRequestStatus,
@@ -1149,7 +1149,7 @@ welfareAdminRouter.patch('/staff/:id', need('welfare_manage_settings'), (req: Re
 
 // ======================================================================== Settings, audit, retention
 
-const SETTING_KEYS = ['notify_emails', 'email_events', 'pending_reminder_hours', 'request_retention_months', 'donation_interval_days', 'emergency_helpline'];
+const SETTING_KEYS = ['notify_emails', 'email_events', 'pending_reminder_hours', 'request_retention_months', 'donation_interval_days', 'emergency_helpline', 'whatsapp_number'];
 
 welfareAdminRouter.get('/settings', need('welfare_manage_settings'), (_req: Req, res: Response) => {
   const rows = db.prepare('SELECT key, value FROM welfare_settings').all() as Array<{ key: string; value: string }>;
@@ -1177,6 +1177,12 @@ welfareAdminRouter.put('/settings', need('welfare_manage_settings'), (req: Req, 
     if (v.has('request_retention_months')) { const n = v.int('request_retention_months', 3, 120); if (n) updates.request_retention_months = String(n); }
     if (v.has('donation_interval_days')) { const n = v.int('donation_interval_days', 0, 365); if (n !== null) updates.donation_interval_days = String(n); }
     if (v.has('emergency_helpline')) updates.emergency_helpline = v.text('emergency_helpline', { max: 60 }) ?? '';
+    if (v.has('whatsapp_number')) {
+      const raw = v.text('whatsapp_number', { max: 25 });
+      const n = raw ? normalizePhone(raw, '92') : null;
+      if (raw && !n) v.errors.whatsapp_number = 'Enter a valid WhatsApp number, e.g. +92 303 4099880';
+      updates.whatsapp_number = n ?? '';
+    }
     v.assert();
     const up = db.prepare(`INSERT INTO welfare_settings (key, value, updated_by, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = CURRENT_TIMESTAMP`);
     db.transaction(() => { for (const [k, val] of Object.entries(updates)) up.run(k, val, req.user!.id); })();
