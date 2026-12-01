@@ -23,7 +23,9 @@ import {
   History,
   RotateCcw,
   ClipboardList,
-  CloudUpload
+  CloudUpload,
+  Droplet,
+  ExternalLink
 } from 'lucide-react';
 
 export type NavView =
@@ -145,6 +147,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
             </button>
           );
         })}
+        {hasPermission('welfare_access') && (
+          // Naveed Medical Welfare Association blood donation dashboard (separate app at /welfare/).
+          <a
+            href="/welfare/?from=pharmacy"
+            target="_blank"
+            rel="noopener"
+            className="nav-item"
+            style={{ textDecoration: 'none' }}
+            title="Opens the blood donation welfare dashboard in a new tab"
+          >
+            <Droplet size={18} />
+            <span style={{ flex: 1, textAlign: 'left' }}>Blood Donation</span>
+            <ExternalLink size={14} style={{ opacity: 0.7 }} />
+          </a>
+        )}
       </nav>
 
       <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid rgba(255, 255, 255, 0.08)', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
