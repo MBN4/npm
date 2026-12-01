@@ -324,7 +324,9 @@ const DEFAULT_SETTINGS: Record<string, string> = {
   request_retention_months: '24',
   // Minimum days between whole-blood donations used as an administrative hint only.
   donation_interval_days: '90',
-  emergency_helpline: ''
+  emergency_helpline: '',
+  // WhatsApp number that receives new blood requests and donor registrations from the public portal.
+  whatsapp_number: '+923034099880'
 };
 
 export function initWelfareSchema(db: Database.Database): void {
