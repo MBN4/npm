@@ -412,3 +412,14 @@ a.a-stat:hover { box-shadow: var(--w-shadow); transform: translateY(-1px); }
 .p-wa p { margin: 2px 0 10px; font-size: 15px; }
 .p-wa-btn { background: #1f9d55; color: #fff; }
 .p-wa-btn:hover { background: #18804a; }
+
+/* Phone-friendly lists: cards instead of wide tables (suggested donors) */
+.a-narrow-only { display: none; }
+.a-cards { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.a-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; align-items: start; border: 1px solid var(--w-line); border-radius: 12px; padding: 12px; background: #fff; }
+.a-card .a-sub { display: block; color: var(--w-muted); font-size: 13.5px; }
+.a-card-action { grid-column: 1 / -1; width: 100%; min-height: 44px; }
+@media (max-width: 760px) {
+  .a-narrow-only { display: flex; }
+  .a-wide-only { display: none !important; }
+}

@@ -263,7 +263,10 @@ export function RequestDetail({ id }: { id: number }) {
                     <Field label="Move to">
                       <select value={statusTo} onChange={e => setStatusTo(e.target.value)}>
                         <option value="">Choose a status…</option>
-                        {d.allowedStatuses.map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+                        {d.allowedStatuses.map(s => {
+                          const why = statusBlocker(s, d.matches);
+                          return <option key={s} value={s} disabled={!!why}>{STATUS_LABELS[s]}{why ? ` — ${why}` : ''}</option>;
+                        })}
                       </select>
                     </Field>
                     <Field label="Note (optional)"><textarea value={statusNote} onChange={e => setStatusNote(e.target.value)} placeholder="e.g. Hospital confirmed the transfusion" style={{ minHeight: 64 }} /></Field>
@@ -351,6 +354,13 @@ export function RequestDetail({ id }: { id: number }) {
   );
 }
 
+/** Mirrors the server's rules so the list never offers a status that would be refused. */
+function statusBlocker(status: string, matches: Match[]): string | null {
+  if (status === 'donor_confirmed' && !matches.some(m => ['confirmed', 'contact_shared', 'donated'].includes(m.status))) return 'confirm a donor first';
+  if (status === 'contact_shared' && !matches.some(m => m.contactSharedAt)) return 'share contacts on a donor first';
+  return null;
+}
+
 function MatchesPanel({ d, busy, closed, onStatus, onRemove, onConsent, onShare, onDonation }: {
   d: Detail; busy: string; closed: boolean; onStatus: (m: Match, s: string) => void; onRemove: (m: Match) => void; onConsent: (m: Match) => void; onShare: (m: Match) => void; onDonation: (m: Match) => void;
 }) {
@@ -424,9 +434,9 @@ function Suggestions({ requestId, onAdded }: { requestId: number; onAdded: () =>
       .then(setData).catch(e => setData({ error: e.message }));
   }, [requestId, opts]);
   useEffect(() => { load(); }, [load]);
-  async function add() {
+  async function add(ids: number[] = sel) {
     setBusy(true);
-    try { const r = await api(`/api/welfare/requests/${requestId}/matches`, { auth: true, body: { donorIds: sel } }); toast(`${r.added} donor(s) shortlisted`); setSel([]); onAdded(); load(); }
+    try { const r = await api(`/api/welfare/requests/${requestId}/matches`, { auth: true, body: { donorIds: ids } }); toast(`${r.added} donor(s) shortlisted`); setSel([]); onAdded(); load(); }
     catch (err) { toast((err as Error).message, 'danger'); }
     finally { setBusy(false); }
   }
@@ -434,7 +444,7 @@ function Suggestions({ requestId, onAdded }: { requestId: number; onAdded: () =>
     <section className="a-panel">
       <header>
         <h2><Search size={18} /> Suggested donors</h2>
-        <Button className="w-btn-sm" disabled={!sel.length} loading={busy} onClick={add}><UserPlus size={15} /> Shortlist {sel.length || ''}</Button>
+        <Button className="w-btn-sm a-wide-only" disabled={!sel.length} loading={busy} onClick={() => add()}><UserPlus size={15} /> Shortlist {sel.length || ''}</Button>
       </header>
       <div className="a-panel-body">
         <div className="a-toolbar" style={{ marginBottom: 10 }}>
@@ -448,7 +458,22 @@ function Suggestions({ requestId, onAdded }: { requestId: number; onAdded: () =>
           <>
             <p className="a-disclaimer">{data.disclaimer}</p>
             {data.donors.length === 0 ? <Empty icon={<Users size={32} />} title="No matching donors">Only active, available donors who consented to be contacted are suggested. Widen the search area or include compatible groups.</Empty> : (
-              <div className="a-table-wrap" style={{ marginTop: 10 }}>
+              <>
+              <ul className="a-cards a-narrow-only">
+                {data.donors.map((x: any) => (
+                  <li key={x.id} className="a-card">
+                    <GroupBadge group={x.bloodGroup} size="md" />
+                    <div style={{ minWidth: 0 }}>
+                      <a href={`#/donors/${x.id}`}><strong>{x.fullName}</strong></a>
+                      <span className="a-sub a-mono">{x.donorCode}{!x.exactGroup ? ' · compatible group' : ''}</span>
+                      <span className="a-sub">{[x.area, x.city].filter(Boolean).join(', ') || 'Location not given'} · {x.proximity}</span>
+                      <span className="a-sub">Last donation: {x.lastDonationDate ? fmtDate(x.lastDonationDate) : 'never recorded'}</span>
+                    </div>
+                    <Button className="w-btn-sm a-card-action" loading={busy} onClick={() => add([x.id])}><UserPlus size={15} /> Shortlist</Button>
+                  </li>
+                ))}
+              </ul>
+              <div className="a-table-wrap a-wide-only" style={{ marginTop: 10 }}>
                 <table className="a-table">
                   <thead><tr><th><span className="w-sr">Select</span></th><th>Donor</th><th>Group</th><th>Location</th><th>Last donation</th><th>Donations</th></tr></thead>
                   <tbody>
@@ -465,6 +490,7 @@ function Suggestions({ requestId, onAdded }: { requestId: number; onAdded: () =>
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </>
         )}
