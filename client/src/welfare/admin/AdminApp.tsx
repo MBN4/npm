@@ -91,7 +91,22 @@ export function AdminApp() {
   const toastTimer = useRef<number | undefined>(undefined);
 
   const loadMe = useCallback(async () => {
-    if (!tokenStore.get()) { setMe(null); setChecking(false); return; }
+    if (!tokenStore.get()) {
+      // Opened from the pharmacy admin panel (same site): reuse that sign-in once. The server
+      // still checks the welfare permission, so a pharmacy user without it sees the login screen.
+      let pharmacyToken: string | null = null;
+      try { pharmacyToken = localStorage.getItem('nmp_token'); } catch { /* storage blocked */ }
+      if (pharmacyToken && new URLSearchParams(window.location.search).get('from') === 'pharmacy') {
+        tokenStore.set(pharmacyToken);
+        try {
+          setMe(await api<Me>('/api/welfare/me', { auth: true }));
+          window.history.replaceState(null, '', '/welfare/' + window.location.hash);
+          setChecking(false); return;
+        }
+        catch { tokenStore.set(null); }
+      }
+      setMe(null); setChecking(false); return;
+    }
     try { setMe(await api<Me>('/api/welfare/me', { auth: true })); }
     catch { tokenStore.set(null); setMe(null); }
     finally { setChecking(false); }
