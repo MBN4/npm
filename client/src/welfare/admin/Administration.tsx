@@ -195,6 +195,7 @@ export function SettingsPage() {
             <Field label="Remind about unreviewed requests after (hours)"><input type="number" min={1} max={168} value={s.pending_reminder_hours} onChange={e => set('pending_reminder_hours', e.target.value)} /></Field>
             <Field label="Public welfare helpline" hint="Shown on the public portal next to emergency guidance."><input value={s.emergency_helpline} onChange={e => set('emergency_helpline', e.target.value)} placeholder="e.g. 0345 4142863" /></Field>
           </div>
+          <Field label="WhatsApp number for new requests and donor registrations" hint="After someone submits a request or registers, WhatsApp opens on their phone (or WhatsApp Web on a computer) with the details typed out to this number. They press Send."><input value={s.whatsapp_number || ''} onChange={e => set('whatsapp_number', e.target.value)} placeholder="+92 303 4099880" style={{ maxWidth: 320 }} /></Field>
         </div>
       </section>
       <section className="a-panel">

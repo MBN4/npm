@@ -59,6 +59,11 @@ describe('Blood Donation Portal — public', () => {
     tracking = res.body.trackingCode;
   });
 
+  it('publishes the default WhatsApp number for request hand-off', async () => {
+    const res = await request(app).get('/api/welfare/public/meta');
+    expect(res.body.whatsappNumber).toBe('+923034099880');
+  });
+
   it('rejects a request without a valid blood group or phone', async () => {
     const res = await request(app).post('/api/welfare/public/requests').send({ bloodGroup: 'Z+', contactPhone: '12' });
     expect(res.status).toBe(400);

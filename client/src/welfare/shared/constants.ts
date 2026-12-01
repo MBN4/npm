@@ -50,9 +50,9 @@ export const SOURCE_LABELS: Record<string, string> = { website: 'Website', camp:
 export const CONTACT_LABELS: Record<string, string> = { phone: 'Phone call', sms: 'SMS', whatsapp: 'WhatsApp', email: 'E-mail' };
 
 export const COUNTRY_CODES: Array<[string, string]> = [
-  ['92', 'Pakistan +92'], ['971', 'UAE +971'], ['966', 'Saudi Arabia +966'], ['44', 'UK +44'], ['1', 'USA/Canada +1'],
-  ['968', 'Oman +968'], ['974', 'Qatar +974'], ['965', 'Kuwait +965'], ['973', 'Bahrain +973'], ['49', 'Germany +49'],
-  ['61', 'Australia +61'], ['86', 'China +86'], ['90', 'Turkey +90']
+  ['92', '+92 Pakistan'], ['971', '+971 UAE'], ['966', '+966 Saudi Arabia'], ['44', '+44 UK'], ['1', '+1 USA/Canada'],
+  ['968', '+968 Oman'], ['974', '+974 Qatar'], ['965', '+965 Kuwait'], ['973', '+973 Bahrain'], ['49', '+49 Germany'],
+  ['61', '+61 Australia'], ['86', '+86 China'], ['90', '+90 Turkey']
 ];
 
 export function fmtDate(v: string | null | undefined, withTime = false): string {

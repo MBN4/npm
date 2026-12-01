@@ -1,13 +1,32 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, CalendarDays, ChevronDown, ChevronRight, Clock, Droplet, HandHeart, Hospital, MapPin, Phone, Search,
-  ShieldCheck, Siren, Tent, UserRoundPlus, CircleCheck, Building2, UserCheck
+  ShieldCheck, Siren, Tent, UserRoundPlus, CircleCheck, Building2, UserCheck, MessageCircle
 } from 'lucide-react';
 import { api, ApiError } from '../shared/api.js';
 import { displayGroup, fmtDate, URGENCY_LABELS, AVAILABILITY_LABELS } from '../shared/constants.js';
 import {
   Alert, BloodGroupPicker, Button, CopyCode, Empty, Field, GroupBadge, PhoneInput, Spinner, StatusBadge, useHashRoute
 } from '../shared/ui.js';
+import { closePendingTab, donorMessage, openPendingTab, requestMessage, sendPendingTab, whatsappLink } from '../shared/whatsapp.js';
+
+const fullPhone = (cc: string, n: string) => (n.trim().startsWith('+') ? n.trim() : `+${cc} ${n.trim().replace(/^0+/, '')}`);
+
+/** Shown on confirmation screens: WhatsApp opened automatically, or a button when the browser blocked it. */
+function WhatsAppHandOff({ link, opened, what }: { link: string; opened: boolean; what: string }) {
+  return (
+    <div className="p-wa">
+      <MessageCircle size={22} aria-hidden="true" />
+      <div>
+        <strong>{opened ? 'WhatsApp has opened with your details' : `Send your ${what} on WhatsApp`}</strong>
+        <p>{opened
+          ? 'Press Send in WhatsApp so the welfare team sees it straight away. If WhatsApp did not open, use the button.'
+          : 'Your details are saved. Tap the button and press Send so the welfare team sees it straight away.'}</p>
+        <a className="w-btn p-wa-btn" href={link} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> {opened ? 'Open WhatsApp again' : 'Send on WhatsApp'}</a>
+      </div>
+    </div>
+  );
+}
 
 type Errors = Record<string, string>;
 
@@ -106,14 +125,14 @@ const emptyRequest: RequestForm = {
   area: '', unitsRequired: '', requiredBy: '', urgency: 'routine', reason: '', remarks: '', consentShare: true, website: ''
 };
 
-function RequestBlood({ helpline }: { helpline: string | null }) {
+function RequestBlood({ helpline, whatsapp }: { helpline: string | null; whatsapp: string | null }) {
   useTitle('Request Blood');
   const [f, setF] = useState<RequestForm>(emptyRequest);
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [done, setDone] = useState<{ reference: string; trackingCode: string } | null>(null);
+  const [done, setDone] = useState<{ reference: string; trackingCode: string; waLink: string; waOpened: boolean } | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const set = <K extends keyof RequestForm>(k: K, v: RequestForm[K]) => { setF(p => ({ ...p, [k]: v })); setErrors(e => ({ ...e, [k]: '' })); };
 
@@ -125,14 +144,17 @@ function RequestBlood({ helpline }: { helpline: string | null }) {
     if (file && file.size > 5 * 1024 * 1024) local.file = 'File is larger than 5 MB';
     if (Object.keys(local).length) { setErrors(local); top.current?.scrollIntoView({ behavior: 'smooth' }); return; }
     setBusy(true); setError('');
+    const pending = openPendingTab();
     try {
       const fd = new FormData();
       Object.entries(f).forEach(([k, v]) => fd.append(k, typeof v === 'boolean' ? String(v) : v));
       if (file) fd.append('document', file);
       const res = await api<{ reference: string; trackingCode: string }>('/api/welfare/public/requests', { form: fd });
-      setDone(res);
+      const waLink = whatsappLink(whatsapp, requestMessage({ ...f, reference: res.reference, phone: fullPhone(f.contactCountryCode, f.contactPhone) }));
+      setDone({ ...res, waLink, waOpened: sendPendingTab(pending, waLink) });
       window.scrollTo(0, 0);
     } catch (err) {
+      closePendingTab(pending);
       const ae = err as ApiError;
       setErrors(ae.fields || {});
       setError(ae.message);
@@ -150,6 +172,7 @@ function RequestBlood({ helpline }: { helpline: string | null }) {
           <p className="p-lead" style={{ margin: '0 auto' }}>The welfare team has been notified and will call you on the number you gave. Keep your phone nearby.</p>
           <div className="p-ref" aria-label={`Request reference ${done.reference}`}>{done.reference}</div>
           <div className="p-success-grid">
+            <WhatsAppHandOff link={done.waLink} opened={done.waOpened} what="request" />
             <CopyCode label="Tracking code — keep this private" value={done.trackingCode} />
             <Alert tone="warning" title="Save these details now">You need the reference and tracking code to check progress online. We cannot show the tracking code again.</Alert>
             <EmergencyGuidance helpline={helpline} />
@@ -365,14 +388,14 @@ interface Camp { id: number; title: string; description: string | null; organize
   starts_at: string; ends_at: string | null; status: string; registration_open: number; contact_phone: string | null; summary?: string | null;
   units_collected?: number | null; donors_attended?: number; target_donors?: number | null }
 
-function DonorRegistration({ camp, onBack }: { camp?: Camp | null; onBack?: () => void }) {
+function DonorRegistration({ camp, onBack, whatsapp }: { camp?: Camp | null; onBack?: () => void; whatsapp: string | null }) {
   useTitle(camp ? `Register for ${camp.title}` : 'Become a Donor');
   const [f, setF] = useState<DonorForm>(emptyDonor);
   const [photo, setPhoto] = useState<File | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [done, setDone] = useState<{ donorCode: string; accessCode: string } | null>(null);
+  const [done, setDone] = useState<{ donorCode: string; accessCode: string; waLink: string; waOpened: boolean } | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const set = <K extends keyof DonorForm>(k: K, v: DonorForm[K]) => { setF(p => ({ ...p, [k]: v })); setErrors(e => ({ ...e, [k]: '' })); };
 
@@ -385,6 +408,7 @@ function DonorRegistration({ camp, onBack }: { camp?: Camp | null; onBack?: () =
     if (!f.acceptPrivacy) local.acceptPrivacy = 'Please confirm to continue';
     if (Object.keys(local).length) { setErrors(local); top.current?.scrollIntoView({ behavior: 'smooth' }); return; }
     setBusy(true); setError('');
+    const pending = openPendingTab();
     try {
       const fd = new FormData();
       const { dobMode, ...rest } = f;
@@ -395,9 +419,11 @@ function DonorRegistration({ camp, onBack }: { camp?: Camp | null; onBack?: () =
       });
       if (photo) fd.append('photo', photo);
       const res = await api<{ donorCode: string; accessCode: string }>(camp ? `/api/welfare/public/camps/${camp.id}/register` : '/api/welfare/public/donors', { form: fd });
-      setDone(res);
+      const waLink = whatsappLink(whatsapp, donorMessage({ ...f, donorCode: res.donorCode, phone: fullPhone(f.phoneCountryCode, f.phone), campTitle: camp?.title }));
+      setDone({ ...res, waLink, waOpened: sendPendingTab(pending, waLink) });
       window.scrollTo(0, 0);
     } catch (err) {
+      closePendingTab(pending);
       const ae = err as ApiError;
       setErrors(ae.fields || {}); setError(ae.message);
       top.current?.scrollIntoView({ behavior: 'smooth' });
@@ -418,6 +444,7 @@ function DonorRegistration({ camp, onBack }: { camp?: Camp | null; onBack?: () =
           <p className="p-lead" style={{ margin: '0 auto' }}>Your details are with the welfare team. Registration does not mean you are medically eligible — the hospital or blood bank screens every donor before donation.</p>
           <div className="p-ref">{done.donorCode}</div>
           <div className="p-success-grid">
+            <WhatsAppHandOff link={done.waLink} opened={done.waOpened} what="registration" />
             <CopyCode label="Your donor access code — keep it private" value={done.accessCode} />
             <Alert tone="info" title="Use these to manage your registration">With your donor ID and access code you can change your availability, record your last donation, or stop being contacted at any time from Donor self-service.</Alert>
           </div>
@@ -444,15 +471,16 @@ function DonorRegistration({ camp, onBack }: { camp?: Camp | null; onBack?: () =
           <Field label="Full name" required error={errors.fullName}><input value={f.fullName} onChange={e => set('fullName', e.target.value)} autoComplete="name" maxLength={120} /></Field>
           <BloodGroupPicker value={f.bloodGroup} onChange={v => set('bloodGroup', v)} error={errors.bloodGroup} label="Your blood group" />
           <div className="w-grid w-grid-2">
-            <div className="w-field">
-              <span style={{ fontWeight: 650, fontSize: 15 }}>Age</span>
-              <div className="a-tabs" role="tablist" style={{ marginBottom: 0 }}>
-                <button type="button" role="tab" aria-selected={f.dobMode === 'age'} onClick={() => set('dobMode', 'age')}>Age in years</button>
-                <button type="button" role="tab" aria-selected={f.dobMode === 'dob'} onClick={() => set('dobMode', 'dob')}>Date of birth</button>
-              </div>
-              {f.dobMode === 'age'
-                ? <input className="w-input" aria-label="Age in years" type="number" inputMode="numeric" min={16} max={75} value={f.ageYears} onChange={e => set('ageYears', e.target.value)} />
-                : <input className="w-input" aria-label="Date of birth" type="date" value={f.dateOfBirth} max={new Date().toISOString().slice(0, 10)} onChange={e => set('dateOfBirth', e.target.value)} />}
+            <div className={`w-field${errors.ageYears || errors.dateOfBirth ? ' has-error' : ''}`}>
+              {f.dobMode === 'age' ? <>
+                <label htmlFor="donor-age">Age (years)</label>
+                <input id="donor-age" type="number" inputMode="numeric" min={16} max={75} value={f.ageYears} onChange={e => set('ageYears', e.target.value)} />
+                <button type="button" className="w-linkbtn" onClick={() => set('dobMode', 'dob')}>Enter date of birth instead</button>
+              </> : <>
+                <label htmlFor="donor-dob">Date of birth</label>
+                <input id="donor-dob" type="date" value={f.dateOfBirth} max={new Date().toISOString().slice(0, 10)} onChange={e => set('dateOfBirth', e.target.value)} />
+                <button type="button" className="w-linkbtn" onClick={() => set('dobMode', 'age')}>Enter age in years instead</button>
+              </>}
               {(errors.ageYears || errors.dateOfBirth) && <small className="w-error" role="alert">{errors.ageYears || errors.dateOfBirth}</small>}
             </div>
             <Field label="Gender" error={errors.gender}>
@@ -663,13 +691,13 @@ function CampCard({ c, onRegister }: { c: Camp; onRegister?: () => void }) {
   );
 }
 
-function Camps() {
+function Camps({ whatsapp }: { whatsapp: string | null }) {
   useTitle('Blood Camps');
   const [data, setData] = useState<{ upcoming: Camp[]; completed: Camp[] } | null>(null);
   const [error, setError] = useState('');
   const [registering, setRegistering] = useState<Camp | null>(null);
   useEffect(() => { api('/api/welfare/public/camps').then(setData).catch(e => setError(e.message)); }, []);
-  if (registering) return <DonorRegistration camp={registering} onBack={() => setRegistering(null)} />;
+  if (registering) return <DonorRegistration camp={registering} onBack={() => setRegistering(null)} whatsapp={whatsapp} />;
   return (
     <>
       <a className="p-back" href="#/"><ArrowLeft size={16} aria-hidden="true" /> Blood Donor Portal</a>
@@ -704,8 +732,10 @@ export function PublicApp() {
   const { path, query } = useHashRoute();
   const page = path[0] || '';
   const [helpline, setHelpline] = useState<string | null>(null);
+  const [whatsapp, setWhatsapp] = useState<string | null>(null);
+  const [fresh, setFresh] = useState(0); // re-clicking the current menu item starts a new, empty form
   const main = useRef<HTMLElement>(null);
-  useEffect(() => { api('/api/welfare/public/meta').then(m => setHelpline(m.helpline)).catch(() => { /* offline-safe */ }); }, []);
+  useEffect(() => { api('/api/welfare/public/meta').then(m => { setHelpline(m.helpline); setWhatsapp(m.whatsappNumber || null); }).catch(() => { /* offline-safe */ }); }, []);
   useEffect(() => { window.scrollTo(0, 0); main.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }); }, [page]);
   const nav: Array<[string, string]> = [['request', 'Request blood'], ['donor', 'Become a donor'], ['camps', 'Blood camps'], ['track', 'Track request']];
 
@@ -715,16 +745,16 @@ export function PublicApp() {
         <a className="p-brand" href="/"><i aria-hidden="true">✚</i><span>Naveed Medical <strong>Complex</strong><small>Naveed Medical Welfare Association</small></span></a>
         <nav className="p-nav" aria-label="Blood portal navigation">
           <a href="#/" aria-current={page === '' ? 'page' : undefined}>Blood portal</a>
-          {nav.map(([k, l]) => <a key={k} href={`#/${k}`} aria-current={page === k ? 'page' : undefined}>{l}</a>)}
+          {nav.map(([k, l]) => <a key={k} href={`#/${k}`} aria-current={page === k ? 'page' : undefined} onClick={() => { if (page === k) setFresh(n => n + 1); }}>{l}</a>)}
         </nav>
       </header>
-      <main className="p-main" id="main" ref={main} tabIndex={-1}>
+      <main className="p-main" id="main" ref={main} tabIndex={-1} key={`${page}:${fresh}`}>
         {page === '' && <Hub helpline={helpline} />}
-        {page === 'request' && <RequestBlood helpline={helpline} />}
+        {page === 'request' && <RequestBlood helpline={helpline} whatsapp={whatsapp} />}
         {page === 'track' && <Track query={query} />}
-        {page === 'donor' && <DonorRegistration />}
+        {page === 'donor' && <DonorRegistration whatsapp={whatsapp} />}
         {page === 'my-donor' && <DonorSelfService />}
-        {page === 'camps' && <Camps />}
+        {page === 'camps' && <Camps whatsapp={whatsapp} />}
         {!(page in TITLES) && <Empty title="Page not found"><a href="#/">Go to the Blood Donor Portal</a></Empty>}
       </main>
       <footer className="p-foot">

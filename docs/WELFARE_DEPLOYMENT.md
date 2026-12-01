@@ -57,12 +57,46 @@ this adds DNS records at Hostinger — only do it if you want e-mail alerts):
 fly secrets set RESEND_API_KEY=re_xxx WELFARE_EMAIL_FROM="NMWA Blood Portal <welfare@annnmp.com>" -a nmp-api
 ```
 
-Optional WhatsApp/SMS: set `WELFARE_WEBHOOK_URL` (+ `WELFARE_WEBHOOK_SECRET`) to an authorised
+WhatsApp hand-off (no API key needed): after a public request or donor registration, the visitor's
+WhatsApp opens with the details typed to the number in dashboard *Settings* (default +92 303 4099880).
+
+Optional automated WhatsApp/SMS: set `WELFARE_WEBHOOK_URL` (+ `WELFARE_WEBHOOK_SECRET`) to an authorised
 gateway endpoint. It receives `{event, title, body, severity, link}` — no phone numbers or names.
 
 **Important:** `WELFARE_DATA_KEY` encrypts CNICs and protects tracking/access codes. Set it
 *before* real data is collected and never change it. Keep a copy in the owner's password manager.
 Also make sure `JWT_SECRET` is set to a long random value in production (staff login tokens).
+
+### Where the key is kept, and what to do if a laptop is lost
+
+The key (`WELFARE_DATA_KEY`, set 30 Nov 2026) is kept in exactly two places:
+
+1. **Fly.io** — stored as a secret on the `nmp-api` app. The server reads it from there. It cannot be
+   read back out (`fly secrets list` shows only its name and a digest), so this copy is not a backup.
+2. **The owner's password manager** — the only copy a person can read.
+
+It is **not** stored on any laptop, in this repository, or in any file. The welfare data (donors,
+requests, ID card numbers) is also not on any laptop; it lives only in the database on the Fly volume.
+
+**Keep a second offline copy** (for example written on paper in a locked drawer, or in a second
+password manager). If the Fly.io secret were ever deleted *and* the password manager were lost,
+stored CNICs could no longer be decrypted and every donor would need a new access code.
+
+**If a laptop used for this system is lost or stolen** — the website keeps working; do this from
+another device the same day:
+
+1. **Fly.io:** sign in at fly.io with the owner account, change the password, and remove the lost
+   device's access under *Account → Access tokens* (revoke every token you do not recognise).
+2. **GitHub:** change the password and sign out the lost device under *Settings → Sessions*; remove
+   any personal access tokens it used under *Settings → Developer settings*.
+3. **Password manager:** change the master password and sign out other devices.
+4. **Vercel:** change the password and remove unknown sessions/tokens.
+5. **Staff dashboard:** if a staff login was saved in that laptop's browser, reset that person's
+   password in *Staff & permissions*.
+
+You do **not** need to change `WELFARE_DATA_KEY` after a lost laptop: it was never on the laptop.
+Changing it would make stored CNICs unreadable. Only change it if you believe the key itself leaked,
+and then ask the technical team first, because existing encrypted CNICs must be re-entered.
 
 ## 4. Deploying
 

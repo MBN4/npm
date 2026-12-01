@@ -14,6 +14,13 @@ Your session ends when you close the browser tab. Everything you do is recorded 
 
 Super Admins can change which permissions each welfare role has in *Staff & permissions*.
 
+## WhatsApp alerts
+
+When someone submits a blood request or registers as a donor, WhatsApp opens on their device with
+the details already typed, addressed to the welfare WhatsApp number (default **+92 303 4099880**):
+the WhatsApp app on phones, WhatsApp Web on computers. They press **Send**. The request is saved in
+the dashboard either way, even if they never press Send. Change the number in *Settings*.
+
 ## Daily workflow — a blood request
 
 1. **New requests** arrive from annnmp.com/blood (or log a phone call with *Log phone request*).

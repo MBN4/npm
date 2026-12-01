@@ -26,7 +26,7 @@ const S = process.argv[2]; const R = String(Date.now()).slice(-6); const B = 'ht
   await m.goto(B + '/blood/#/donor');
   await m.fill('#' + await m.locator('label:has-text("Full name")').getAttribute('for'), 'Ayesha Synthetic ' + R);
   await m.click('label.w-group-opt:has-text("O+")');
-  await m.fill('input[aria-label="Age in years"]', '29');
+  await m.fill('#donor-age', '29');
   await m.locator('input[type=tel]').first().fill('0301 7' + R);
   await m.fill('input[placeholder="e.g. Islampura"]', 'Islampura');
   await m.locator('label.w-check', { hasText: 'may store these details' }).click();

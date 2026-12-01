@@ -69,11 +69,22 @@ p { margin: 0 0 .75em; }
 .w-field input, .w-field select, .w-field textarea, .w-phone select, .w-input {
   width: 100%; font: inherit; color: var(--w-ink); background: #fff; border: 1px solid var(--w-line-strong); border-radius: 10px; padding: 10px 12px; min-height: 44px; }
 .w-field textarea { min-height: 90px; resize: vertical; }
+/* One consistent dropdown arrow on every select (native arrows differ per browser and sat on the border). */
+.w-field select, .w-phone select, select.w-input {
+  -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 40px; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23476057' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; background-size: 16px 16px; }
+.w-field select::-ms-expand { display: none; }
+.w-field input[type="date"], .w-field input[type="datetime-local"] { cursor: pointer; }
+.w-field input[type="file"] { padding: 8px; cursor: pointer; }
+.w-field input[type="file"]::file-selector-button { font: inherit; font-weight: 650; border: 0; border-radius: 8px; padding: 7px 12px; margin-right: 10px; background: var(--w-mint); color: var(--w-deep); cursor: pointer; }
+
 .w-field input:focus, .w-field select:focus, .w-field textarea:focus, .w-input:focus, .w-phone select:focus { outline: none; border-color: #58a67a; box-shadow: var(--w-focus); }
 .w-field.has-error input, .w-field.has-error select, .w-field.has-error textarea { border-color: var(--w-blood); }
 .w-hint { color: var(--w-muted); font-size: 13.5px; }
 .w-error { color: var(--w-blood); font-size: 13.5px; font-weight: 600; }
-.w-phone { display: grid; grid-template-columns: minmax(118px, 38%) 1fr; gap: 8px; }
+.w-phone { display: grid; grid-template-columns: minmax(112px, 36%) minmax(0, 1fr); gap: 8px; }
+.w-linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 13.5px; color: var(--w-green); text-decoration: underline; cursor: pointer; align-self: flex-start; }
 .w-check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; cursor: pointer; }
 .w-check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--w-green); flex: none; }
 .w-grid { display: grid; gap: 16px; }
@@ -199,9 +210,10 @@ p { margin: 0 0 .75em; }
 .p-side ul { padding-left: 18px; margin: 0; }
 .p-form { display: flex; flex-direction: column; gap: 18px; }
 .p-more { border: 1px solid var(--w-line); border-radius: 14px; background: var(--w-cream); }
-.p-more > summary { list-style: none; cursor: pointer; padding: 14px 16px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 14px; }
+.p-more > summary { user-select: none; list-style: none; cursor: pointer; padding: 14px 16px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 14px; }
 .p-more > summary::-webkit-details-marker { display: none; }
-.p-more > summary svg { transition: transform .2s; }
+.p-more > summary svg { flex: none; width: 30px; height: 30px; padding: 6px; border-radius: 50%; background: #fff; border: 1px solid var(--w-line); color: var(--w-muted); transition: transform .2s; }
+.p-more > summary:hover svg { border-color: var(--w-line-strong); color: var(--w-ink); }
 .p-more[open] > summary svg { transform: rotate(180deg); }
 .p-more > summary small { color: var(--w-muted); font-weight: 500; }
 .p-more-body { padding: 4px 16px 18px; display: flex; flex-direction: column; gap: 16px; }
@@ -392,3 +404,11 @@ a.a-stat:hover { box-shadow: var(--w-shadow); transform: translateY(-1px); }
   .a-panel, .a-stat, .a-table-wrap { break-inside: avoid; box-shadow: none; }
   .a-two { grid-template-columns: 1fr 1fr; }
 }
+
+/* WhatsApp hand-off on confirmation screens */
+.p-wa { display: flex; gap: 12px; align-items: flex-start; text-align: left; background: #e9f8ee; border: 1px solid #bfe6cb; border-radius: 14px; padding: 14px 16px; color: #14532d; }
+.p-wa > svg { flex: none; margin-top: 2px; color: #1f9d55; }
+.p-wa strong { display: block; color: #0f3d22; }
+.p-wa p { margin: 2px 0 10px; font-size: 15px; }
+.p-wa-btn { background: #1f9d55; color: #fff; }
+.p-wa-btn:hover { background: #18804a; }
