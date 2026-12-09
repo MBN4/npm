@@ -30,6 +30,12 @@ export function initDatabase() {
     db.exec(schemaSql);
   }
 
+  // Update only the former built-in contact details; preserve any custom values already saved.
+  db.prepare(`INSERT OR IGNORE INTO settings (key, value, description) VALUES ('pharmacy_phone', '03719228224', 'Contact phone numbers')`).run();
+  db.prepare(`UPDATE settings SET value = '03719228224', updated_at = CURRENT_TIMESTAMP WHERE key = 'pharmacy_phone' AND value IN ('03454142863', '0318-0425090')`).run();
+  db.prepare(`INSERT OR IGNORE INTO settings (key, value, description) VALUES ('license_number', '05-352-0063-143422P', 'Drug sale license number')`).run();
+  db.prepare(`UPDATE settings SET value = '05-352-0063-143422P', updated_at = CURRENT_TIMESTAMP WHERE key = 'license_number' AND value = 'DL-GUJ-2026-9812'`).run();
+
   // Naveed Medical Welfare Association blood donation module (idempotent; see server/src/welfare/schema.ts)
   initWelfareSchema(db);
 

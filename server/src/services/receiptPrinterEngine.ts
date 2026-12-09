@@ -177,7 +177,7 @@ export async function printReceiptESC_POS(params: PrintReceiptParams): Promise<P
   const settingsMap: Record<string, string> = {};
   settingsRows.forEach(r => { settingsMap[r.key] = r.value; });
 
-  const phone = settingsMap['pharmacy_phone'] || '0345-4142863';
+  const phone = settingsMap['pharmacy_phone'] || '03719228224';
   const paperDots = paperWidthDots(settingsMap['printer_paper_width']);
   const lineWidth = charsPerLine(settingsMap['printer_paper_width']);
 
@@ -208,7 +208,7 @@ export async function printReceiptESC_POS(params: PrintReceiptParams): Promise<P
 
   pushLines(chunks, settingsMap['pharmacy_address'] || 'Chowk Chohan Road Outfall, Islampura, Lahore', lineWidth);
   pushLines(chunks, `Helpline / WhatsApp: ${phone}`, lineWidth);
-  pushLines(chunks, `Govt Drug License No: ${settingsMap['license_number'] || 'DL-GUJ-2026-9812'}`, lineWidth);
+  pushLines(chunks, `License No: ${settingsMap['license_number'] || '05-352-0063-143422P'}`, lineWidth);
 
   chunks.push(Buffer.from('='.repeat(lineWidth) + '\n', 'utf8'));
   chunks.push(Buffer.from([0x1B, 0x45, 0x01])); // Bold On

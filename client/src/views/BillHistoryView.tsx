@@ -790,7 +790,8 @@ export const BillHistoryView: React.FC = () => {
                   <div style={{ fontSize: '9px', margin: '2px 0' }}>
                     {settings['pharmacy_address'] || 'Shop #31-32, Chowk Chohan Park, Islampura, Lahore'}
                   </div>
-                  <div style={{ fontSize: '9px' }}>Ph: {settings['pharmacy_phone'] || '0318-0425090'}</div>
+                  <div style={{ fontSize: '9px' }}>Ph: {settings['pharmacy_phone'] || '03719228224'}</div>
+                  <div style={{ fontSize: '8px' }}>License No: {settings['license_number'] || '05-352-0063-143422P'}</div>
                   <div style={{ fontWeight: 800, borderTop: '1px dashed #000', borderBottom: '1px dashed #000', padding: '4px 0', margin: '6px 0' }}>
                     DUPLICATE CASH MEMO / RECEIPT
                   </div>

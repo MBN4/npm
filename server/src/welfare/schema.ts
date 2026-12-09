@@ -324,7 +324,7 @@ const DEFAULT_SETTINGS: Record<string, string> = {
   request_retention_months: '24',
   // Minimum days between whole-blood donations used as an administrative hint only.
   donation_interval_days: '90',
-  emergency_helpline: '',
+  emergency_helpline: '03719228224',
   // WhatsApp number that receives new blood requests and donor registrations from the public portal.
   whatsapp_number: '+923034099880'
 };
@@ -340,6 +340,8 @@ export function initWelfareSchema(db: Database.Database): void {
 
   const insertSetting = db.prepare('INSERT OR IGNORE INTO welfare_settings (key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) insertSetting.run(k, v);
+  // Fill an unset helpline while preserving any number the welfare team has configured.
+  db.prepare(`UPDATE welfare_settings SET value = ? WHERE key = 'emergency_helpline' AND trim(value) = ''`).run('03719228224');
 
   seedWelfareRoles(db);
 }

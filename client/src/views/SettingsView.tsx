@@ -1085,7 +1085,7 @@ export const SettingsView: React.FC = () => {
                   {settings['pharmacy_address'] || '31 32 chowk chohan road outfall, Islampura, Lahore, 54000'}
                 </div>
                 <div style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  Tel: {settings['pharmacy_phone'] || '03454142863'} | DSL: {settings['license_number'] || '05-352-DSL'}
+                  Tel: {settings['pharmacy_phone'] || '03719228224'} | License No: {settings['license_number'] || '05-352-0063-143422P'}
                 </div>
                 <div style={{ borderTop: '1px dashed var(--border)', margin: '0.5rem 0' }} />
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem' }}>

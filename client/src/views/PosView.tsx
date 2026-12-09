@@ -2080,9 +2080,9 @@ export const PosView: React.FC<PosViewProps> = ({ onNavigate }) => {
                   {settings['pharmacy_address'] || 'Shop #31-32, Chowk Chohan Park, Islampura, Lahore'}
                 </div>
                 <div style={{ fontSize: '9px', color: '#111' }}>
-                  Ph: {settings['pharmacy_phone'] || '0318-0425090'}
-                  {settings['license_number'] ? ` | DSL: ${settings['license_number']}` : ''}
+                  Ph: {settings['pharmacy_phone'] || '03719228224'}
                 </div>
+                <div style={{ fontSize: '8px', color: '#111' }}>License No: {settings['license_number'] || '05-352-0063-143422P'}</div>
                 <div style={{ fontWeight: 800, borderTop: '1px dashed #000', borderBottom: '1px dashed #000', padding: '4px 0', margin: '6px 0', fontSize: '11px' }}>
                   OFFICIAL CASH MEMO / SALES INVOICE
                 </div>

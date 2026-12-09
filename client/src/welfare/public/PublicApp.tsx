@@ -45,7 +45,7 @@ function EmergencyGuidance({ helpline }: { helpline?: string | null }) {
       <div>
         <strong>In a life-threatening emergency, do not wait for us.</strong>
         <p>Contact the treating hospital or the nearest blood bank immediately — they can arrange blood directly. The welfare team coordinates volunteer donors but cannot guarantee that blood will be available.
-          {helpline ? <> Welfare desk: <a href={`tel:${helpline.replace(/[^\d+]/g, '')}`}>{helpline}</a>.</> : null}</p>
+          Welfare desk: <a href={`tel:${(helpline || '03719228224').replace(/[^\d+]/g, '')}`}>{helpline || '03719228224'}</a>. License No: 05-352-0063-143422P.</p>
       </div>
     </div>
   );
